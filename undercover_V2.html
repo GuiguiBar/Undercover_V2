@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Undercover - Édition Maître du Jeu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc; /* Slate 50 */
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden; /* Empêche le scroll accidentel sur mobile */
+        }
+        
+        /* Animations de transition */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .screen {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+
+        .active-screen {
+            display: flex;
+        }
+
+        /* Style des boutons incrémenteurs */
+        .btn-counter {
+            background-color: #334155;
+            color: white;
+            width: 3rem;
+            height: 3rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .btn-counter:active { background-color: #475569; }
+        .btn-counter:disabled { opacity: 0.5; pointer-events: none; }
+
+        /* Timer circulaire */
+        .timer-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 6px solid #3b82f6; /* Blue 500 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: 800;
+            color: #3b82f6;
+            margin: 2rem auto;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ÉCRAN 1 : CHOIX DES JOUEURS -->
+    <div id="screen-setup-players" class="screen active-screen fade-in">
+        <h1 class="text-3xl font-extrabold text-blue-400 mb-8 text-center tracking-tight">CONFIGURATION</h1>
+        
+        <!-- Total Joueurs -->
+        <div class="bg-slate-800 p-6 rounded-3xl w-full max-w-sm mb-6 shadow-lg border border-slate-700">
+            <h2 class="text-lg font-semibold text-slate-300 text-center mb-4">Total des joueurs</h2>
+            <div class="flex justify-between items-center px-4">
+                <button class="btn-counter" onclick="updateCount('total', -1)">-</button>
+                <span id="display-total" class="text-4xl font-bold">5</span>
+                <button class="btn-counter" onclick="updateCount('total', 1)">+</button>
+            </div>
+        </div>
+
+        <!-- Nombre d'Undercovers -->
+        <div class="bg-slate-800 p-6 rounded-3xl w-full max-w-sm mb-8 shadow-lg border border-slate-700">
+            <h2 class="text-lg font-semibold text-slate-300 text-center mb-4">Nombre d'Undercovers</h2>
+            <div class="flex justify-between items-center px-4">
+                <button class="btn-counter" onclick="updateCount('undercover', -1)">-</button>
+                <span id="display-undercover" class="text-4xl font-bold text-rose-400">1</span>
+                <button class="btn-counter" onclick="updateCount('undercover', 1)">+</button>
+            </div>
+        </div>
+
+        <button onclick="initWordCollection()" class="w-full max-w-sm bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 px-6 rounded-2xl text-lg shadow-[0_4px_14px_0_rgba(37,99,235,0.39)] transition-all active:scale-95">
+            Suivant
+        </button>
+    </div>
+
+    <!-- ÉCRAN 2 : CHOIX DES MOTS (COLLECTE) -->
+    <div id="screen-collect-words" class="screen fade-in">
+        <div class="text-center w-full max-w-sm mb-6">
+            <h2 class="text-slate-400 font-semibold mb-1 uppercase tracking-widest text-sm">Propositions de mots</h2>
+            <h1 id="submitter-title" class="text-3xl font-extrabold text-blue-400 mb-2">Joueur 1</h1>
+            <p class="text-slate-400 text-sm">Saisis deux mots liés (à l'abri des regards !)</p>
+        </div>
+        
+        <div class="w-full max-w-sm flex flex-col gap-6">
+            <div>
+                <label class="block text-sm font-semibold text-slate-300 mb-2">Mot 1</label>
+                <input type="text" id="input-word-1" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-5 py-4 text-white text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder-slate-500" placeholder="Ex: Pomme">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-300 mb-2">Mot 2</label>
+                <input type="text" id="input-word-2" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-5 py-4 text-white text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder-slate-500" placeholder="Ex: Poire">
+            </div>
+
+            <!-- Message d'erreur masqué par défaut -->
+            <p id="error-message" class="text-rose-400 text-center font-semibold text-sm hidden">Veuillez remplir les deux mots.</p>
+
+            <button id="btn-submit-words" onclick="submitWords()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-6 rounded-2xl text-lg shadow-[0_4px_14px_0_rgba(5,150,105,0.39)] transition-all active:scale-95 mt-4">
+                Joueur suivant
+            </button>
+            <button onclick="nextScreen('screen-setup-players')" class="w-full bg-slate-700 text-slate-300 font-bold py-3 px-6 rounded-2xl text-sm transition-all active:scale-95">
+                Retour à la configuration
+            </button>
+        </div>
+    </div>
+
+    <!-- ÉCRAN 3 : DISTRIBUTION & RÉVÉLATION (LES JOUEURS) -->
+    <div id="screen-reveal" class="screen fade-in">
+        <div class="text-center w-full max-w-sm">
+            <h2 class="text-slate-400 font-semibold mb-1 uppercase tracking-widest text-sm">Tour du</h2>
+            <h1 id="player-title" class="text-5xl font-extrabold text-white mb-8">Joueur 1</h1>
+            
+            <!-- Zone avant révélation -->
+            <div id="pre-reveal-area">
+                <p class="text-slate-300 mb-8 px-4 text-lg">Assure-toi que personne ne regarde ton écran avant de révéler ton mot secret.</p>
+                
+                <button id="btn-reveal" onclick="revealWord()" class="w-full bg-blue-600 text-white font-bold py-5 px-6 rounded-2xl text-xl shadow-[0_0_20px_rgba(37,99,235,0.5)] transition-all active:scale-95">
+                    Révéler mon mot
+                </button>
+            </div>
+
+            <!-- Zone pendant la révélation -->
+            <div id="word-reveal-area" class="hidden fade-in">
+                <p class="text-slate-400 font-semibold mb-2">Ton mot secret est :</p>
+                <div id="secret-word-display" class="text-4xl font-extrabold text-emerald-400 mb-6 bg-slate-800 py-6 px-4 rounded-2xl border border-slate-700 shadow-inner">
+                    MOT SECRET
+                </div>
+                <p class="text-slate-300 text-sm">Il va disparaître dans :</p>
+                <div id="timer-display" class="timer-circle">5</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ÉCRAN 4 : RÉCAPITULATIF (MAÎTRE DU JEU SEUL) -->
+    <div id="screen-summary" class="screen fade-in">
+        <h1 class="text-2xl font-extrabold text-emerald-400 mb-2 text-center uppercase tracking-tight">Distribution terminée</h1>
+        <p class="text-slate-400 mb-6 text-center text-sm">Réservé au Maître du Jeu</p>
+        
+        <div class="w-full max-w-sm bg-slate-800 rounded-3xl p-6 border border-slate-700 shadow-xl overflow-y-auto max-h-[60vh] mb-6">
+            <ul id="summary-list" class="flex flex-col gap-3">
+                <!-- Rempli par le JavaScript -->
+            </ul>
+        </div>
+
+        <button onclick="location.reload()" class="w-full max-w-sm bg-slate-700 text-white font-bold py-4 px-6 rounded-2xl text-lg shadow-lg transition-all active:scale-95">
+            Nouvelle Partie
+        </button>
+    </div>
+
+    <script>
+        // --- Variables d'état du jeu ---
+        let totalPlayers = 5;
+        let undercoverCount = 1;
+        let rolesAssignment = []; // Ex: [{id: 1, role: 'civil', word: 'Pomme'}, ...]
+        let currentPlayerIndex = 0;
+        let countdownInterval;
+        let wordPool = [];
+        let currentSubmitter = 1;
+
+        // --- Fonctions utilitaires UI ---
+        function nextScreen(screenId) {
+            // Cache tous les écrans
+            document.querySelectorAll('.screen').forEach(el => {
+                el.classList.remove('active-screen');
+                el.classList.remove('fade-in');
+            });
+            // Affiche l'écran ciblé
+            const target = document.getElementById(screenId);
+            target.classList.add('active-screen');
+            // Force le reflow pour relancer l'animation
+            void target.offsetWidth; 
+            target.classList.add('fade-in');
+        }
+
+        function updateCount(type, change) {
+            if (type === 'total') {
+                totalPlayers += change;
+                if (totalPlayers < 3) totalPlayers = 3;
+                if (totalPlayers > 20) totalPlayers = 20;
+                
+                // Ajuster le nombre d'undercovers pour qu'il reste logique (max total - 2 civils)
+                if (undercoverCount > totalPlayers - 2) {
+                    undercoverCount = Math.max(1, totalPlayers - 2);
+                    document.getElementById('display-undercover').innerText = undercoverCount;
+                }
+                document.getElementById('display-total').innerText = totalPlayers;
+            } else if (type === 'undercover') {
+                undercoverCount += change;
+                if (undercoverCount < 1) undercoverCount = 1;
+                // Maximum : il faut au moins 2 civils
+                if (undercoverCount > totalPlayers - 2) undercoverCount = Math.max(1, totalPlayers - 2);
+                document.getElementById('display-undercover').innerText = undercoverCount;
+            }
+        }
+
+        // --- STREAMING_CHUNK:Implementing the shuffle and game engine logic... ---
+        function initWordCollection() {
+            wordPool = []; // Remise à zéro du dictionnaire à chaque nouvelle partie
+            currentSubmitter = 1;
+            updateWordCollectionUI();
+            nextScreen('screen-collect-words');
+        }
+
+        function updateWordCollectionUI() {
+            document.getElementById('submitter-title').innerText = "Joueur " + currentSubmitter;
+            document.getElementById('input-word-1').value = '';
+            document.getElementById('input-word-2').value = '';
+            document.getElementById('error-message').classList.add('hidden');
+
+            const btnSubmit = document.getElementById('btn-submit-words');
+            if (currentSubmitter === totalPlayers) {
+                btnSubmit.innerText = "Terminer et Distribuer";
+                btnSubmit.classList.replace('bg-emerald-600', 'bg-blue-600');
+                btnSubmit.classList.replace('hover:bg-emerald-500', 'hover:bg-blue-500');
+                btnSubmit.classList.replace('shadow-[0_4px_14px_0_rgba(5,150,105,0.39)]', 'shadow-[0_4px_14px_0_rgba(37,99,235,0.39)]');
+            } else {
+                btnSubmit.innerText = "Joueur suivant";
+                btnSubmit.classList.replace('bg-blue-600', 'bg-emerald-600');
+                btnSubmit.classList.replace('hover:bg-blue-500', 'hover:bg-emerald-500');
+                btnSubmit.classList.replace('shadow-[0_4px_14px_0_rgba(37,99,235,0.39)]', 'shadow-[0_4px_14px_0_rgba(5,150,105,0.39)]');
+            }
+        }
+
+        function submitWords() {
+            const w1 = document.getElementById('input-word-1').value.trim();
+            const w2 = document.getElementById('input-word-2').value.trim();
+            const errorMsg = document.getElementById('error-message');
+
+            if (!w1 || !w2) {
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            errorMsg.classList.add('hidden');
+
+            // Ajout du duo de mots au dictionnaire
+            wordPool.push({ w1, w2 });
+
+            if (currentSubmitter < totalPlayers) {
+                currentSubmitter++;
+                updateWordCollectionUI();
+            } else {
+                startGame(); // Tous les joueurs ont proposé, on démarre !
+            }
+        }
+
+        function startGame() {
+            // 1. Sélection aléatoire d'une paire de mots parmi le pool
+            const chosenPair = wordPool[Math.floor(Math.random() * wordPool.length)];
+            
+            // 2. Assignation aléatoire pour ne pas avantager le joueur qui a proposé ces mots
+            // (Si le mot 1 était toujours Civil, le joueur qui a proposé les mots élus saurait exactement quel est l'autre rôle)
+            let motCivil, motUndercover;
+            if (Math.random() > 0.5) {
+                motCivil = chosenPair.w1;
+                motUndercover = chosenPair.w2;
+            } else {
+                motCivil = chosenPair.w2;
+                motUndercover = chosenPair.w1;
+            }
+
+            // 3. Préparation du tableau des rôles non attribués
+            let rawRoles = [];
+            for (let i = 0; i < undercoverCount; i++) {
+                rawRoles.push({ role: 'Undercover', word: motUndercover });
+            }
+            for (let i = 0; i < (totalPlayers - undercoverCount); i++) {
+                rawRoles.push({ role: 'Civil', word: motCivil });
+            }
+
+            // 4. Mélange aléatoire (Algorithme de Fisher-Yates)
+            for (let i = rawRoles.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rawRoles[i], rawRoles[j]] = [rawRoles[j], rawRoles[i]];
+            }
+
+            // 5. Assignation définitive avec numéro de joueur
+            rolesAssignment = rawRoles.map((item, index) => {
+                return {
+                    playerNum: index + 1,
+                    role: item.role,
+                    word: item.word
+                };
+            });
+
+            // 6. Lancement de la phase de distribution
+            currentPlayerIndex = 0;
+            prepareRevealScreen();
+            nextScreen('screen-reveal');
+        }
+
+        // --- STREAMING_CHUNK:Adding the 5-second timer and transition logic... ---
+        function prepareRevealScreen() {
+            // Remet l'écran à zéro pour le joueur actuel
+            document.getElementById('player-title').innerText = "Joueur " + rolesAssignment[currentPlayerIndex].playerNum;
+            document.getElementById('pre-reveal-area').classList.remove('hidden');
+            document.getElementById('word-reveal-area').classList.add('hidden');
+            document.getElementById('timer-display').innerText = "5";
+        }
+
+        function revealWord() {
+            // Cache le bouton, montre le mot
+            document.getElementById('pre-reveal-area').classList.add('hidden');
+            
+            const wordDisplay = document.getElementById('secret-word-display');
+            const currentData = rolesAssignment[currentPlayerIndex];
+            wordDisplay.innerText = currentData.word;
+            
+            const revealArea = document.getElementById('word-reveal-area');
+            revealArea.classList.remove('hidden');
+            
+            // Lance le compte à rebours
+            let timeLeft = 5;
+            const timerDisplay = document.getElementById('timer-display');
+            
+            clearInterval(countdownInterval);
+            countdownInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.innerText = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(countdownInterval);
+                    finishPlayerTurn();
+                }
+            }, 1000);
+        }
+
+        function finishPlayerTurn() {
+            currentPlayerIndex++;
+            
+            if (currentPlayerIndex < rolesAssignment.length) {
+                // Il reste des joueurs : on prépare l'écran pour le suivant
+                prepareRevealScreen();
+            } else {
+                // Tous les joueurs ont vu leur mot, on génère le récapitulatif
+                generateSummary();
+                nextScreen('screen-summary');
+            }
+        }
+
+        function generateSummary() {
+            const list = document.getElementById('summary-list');
+            list.innerHTML = ''; // Nettoyer la liste
+            
+            rolesAssignment.forEach(player => {
+                const li = document.createElement('li');
+                li.className = "flex justify-between items-center bg-slate-700/50 p-3 rounded-xl border border-slate-600/50";
+                
+                // Différenciation visuelle des rôles pour faciliter la lecture du MJ
+                let roleStyle = player.role === 'Undercover' 
+                    ? 'text-rose-400 font-bold bg-rose-500/10 px-2 py-1 rounded-md' 
+                    : 'text-blue-300 bg-blue-500/10 px-2 py-1 rounded-md text-sm';
+                
+                li.innerHTML = `
+                    <span class="text-white font-semibold">Joueur ${player.playerNum}</span>
+                    <div class="text-right flex flex-col">
+                        <span class="${roleStyle}">${player.role}</span>
+                        <span class="text-slate-400 text-xs mt-1">"${player.word}"</span>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        }
+    </script>
+</body>
+</html>
